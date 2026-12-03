@@ -1,0 +1,33 @@
+{
+  "name": "Personal PS5 Payloads",
+  "mirror_repository": "johnneerdael/pldmgr-manifest",
+  "payloads": [
+    {
+      "id": "ps5-cleanup",
+      "name": "PS5 Cleanup",
+      "repository": "xXBneutzerNameXx/PS5-Cleanup",
+      "include_prereleases": false,
+      "asset_pattern": "ps5cleanup_*.elf",
+      "description": "Clean up selected games, apps, saves and other data on a jailbroken PS5. Starts in test mode.",
+      "category": "Utilities & Tools"
+    },
+    {
+      "id": "kstuff-ng",
+      "name": "kstuff-ng",
+      "repository": "EchoStretch/kstuff-ng",
+      "include_prereleases": true,
+      "asset_pattern": "kstuff.elf",
+      "description": "Next-generation kstuff payload for jailbroken PS5 consoles.",
+      "category": "System & Jailbreak"
+    },
+    {
+      "id": "recompstore",
+      "name": "RecompStore Installer",
+      "repository": "elripalda/RecompStore",
+      "include_prereleases": false,
+      "asset_pattern": "RecompStore-Installer.elf",
+      "description": "Install RecompStore, a homebrew app store for jailbroken PS5 consoles.",
+      "category": "Utilities & Tools"
+    }
+  ]
+}
