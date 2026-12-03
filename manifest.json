@@ -71,6 +71,20 @@
       "version": "v0.8.1",
       "checksum": "0b303c8fd50aebffd41d83368b8c185a1d73c0f6a1d7d5bd49b5ab6aab845643",
       "prerelease": false
+    },
+    {
+      "id": "shsrv",
+      "name": "shsrv",
+      "description": "Telnet-like shell server for PS5 with basic file commands and payload launching on port 2323.",
+      "category": "Networking & Servers",
+      "filename": "shsrv_v0.20_fa4ccb2587bb61be317df0d001f668b17ebf9b4aafad87acf691b1fb8da0bd2d.elf",
+      "url": "https://github.com/johnneerdael/pldmgr-manifest/releases/download/payloads-mirror/shsrv_v0.20_fa4ccb2587bb61be317df0d001f668b17ebf9b4aafad87acf691b1fb8da0bd2d.elf",
+      "source": "https://github.com/ps5-payload-dev/shsrv/releases",
+      "source_direct": "https://github.com/ps5-payload-dev/shsrv/releases/download/v0.20/shsrv-ps5.elf",
+      "last_update": "2026-08-02",
+      "version": "v0.20",
+      "checksum": "fa4ccb2587bb61be317df0d001f668b17ebf9b4aafad87acf691b1fb8da0bd2d",
+      "prerelease": false
     }
   ]
 }
