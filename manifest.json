@@ -43,6 +43,34 @@
       "version": "v3.0.0",
       "checksum": "daa791f5cec0db4f259f30f5d8f951619deaf029acf5a656c1786d8427b35345",
       "prerelease": false
+    },
+    {
+      "id": "zftpd-fast",
+      "name": "zftpd-fast",
+      "description": "PS5 FTP server with striped transfers and SHA-256 file verification.",
+      "category": "Networking & Servers",
+      "filename": "zftpd-fast_zftpc-v0.1.1_8313c2b1fed932f3febb262415b69b8b4c950755a353ee0752e1f3a613c9cefc.elf",
+      "url": "https://github.com/johnneerdael/pldmgr-manifest/releases/download/payloads-mirror/zftpd-fast_zftpc-v0.1.1_8313c2b1fed932f3febb262415b69b8b4c950755a353ee0752e1f3a613c9cefc.elf",
+      "source": "https://github.com/johnneerdael/zftpd-fast/releases",
+      "source_direct": "https://github.com/johnneerdael/zftpd-fast/releases/download/zftpc-v0.1.1/zftpd-fast.elf",
+      "last_update": "2026-12-03",
+      "version": "zftpc-v0.1.1",
+      "checksum": "8313c2b1fed932f3febb262415b69b8b4c950755a353ee0752e1f3a613c9cefc",
+      "prerelease": false
+    },
+    {
+      "id": "zsshd",
+      "name": "zsshd",
+      "description": "SSH server payload for PS5 with an interactive shell and built-in file commands.",
+      "category": "Networking & Servers",
+      "filename": "zsshd_v0.8.1_0b303c8fd50aebffd41d83368b8c185a1d73c0f6a1d7d5bd49b5ab6aab845643.elf",
+      "url": "https://github.com/johnneerdael/pldmgr-manifest/releases/download/payloads-mirror/zsshd_v0.8.1_0b303c8fd50aebffd41d83368b8c185a1d73c0f6a1d7d5bd49b5ab6aab845643.elf",
+      "source": "https://github.com/jinxcase000/zsshd/releases",
+      "source_direct": "https://github.com/jinxcase000/zsshd/releases/download/v0.8.1/zsshd-ps5-v0.8.1.elf",
+      "last_update": "2026-11-07",
+      "version": "v0.8.1",
+      "checksum": "0b303c8fd50aebffd41d83368b8c185a1d73c0f6a1d7d5bd49b5ab6aab845643",
+      "prerelease": false
     }
   ]
 }
