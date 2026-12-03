@@ -1,0 +1,117 @@
+# Personal PS5 Payloads
+
+[![Update payload manifest](https://github.com/johnneerdael/pldmgr-manifest/actions/workflows/update.yml/badge.svg)](https://github.com/johnneerdael/pldmgr-manifest/actions/workflows/update.yml)
+
+An ELF-only source for PS5 Payload Manager, refreshed by GitHub Actions
+every four hours. Verified downloads are mirrored in this repository's
+[`payloads-mirror` release](https://github.com/johnneerdael/pldmgr-manifest/releases/tag/payloads-mirror).
+
+Add this source URL in Payload Manager:
+
+```text
+https://raw.githubusercontent.com/johnneerdael/pldmgr-manifest/main/manifest.json
+```
+
+| Payload | Update channel | Selected release asset |
+| --- | --- | --- |
+| [PS5 Cleanup](https://github.com/xXBneutzerNameXx/PS5-Cleanup/releases) | Stable releases | `ps5cleanup_*.elf` |
+| [kstuff-ng](https://github.com/EchoStretch/kstuff-ng/releases) | Stable releases and prereleases | `kstuff.elf` |
+| [RecompStore Installer](https://github.com/elripalda/RecompStore/releases) | Stable releases | `RecompStore-Installer.elf` |
+
+Only ELF payloads are supported. ZIP app bundles and checksum sidecars are
+excluded. The catalog points to the RecompStore **installer** ELF.
+
+## Automatic updates
+
+The [update workflow](.github/workflows/update.yml) runs at 00:17, 04:17,
+08:17, 12:17, 16:17 and 20:17 UTC. It also runs after updater/configuration
+changes on `main`. To refresh immediately, open **Actions → Update payload
+manifest → Run workflow**.
+
+The workflow uses GitHub's built-in `GITHUB_TOKEN` with `contents: write`;
+no personal token or external scheduler is needed. It must remain on the
+default branch with Actions enabled and branch rules allowing its commits.
+GitHub may delay scheduled runs during high load and disables schedules
+in public repositories after 60 days without repository activity. See
+[GitHub's scheduling rules](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule).
+
+## Edit the repository list
+
+Edit [`repos.json`](repos.json). Each entry has a stable unique `id`, a
+display `name`, an `owner/repository`, an ELF `asset_pattern`, metadata,
+and an explicit `include_prereleases` boolean:
+
+```json
+{
+  "id": "example-tool",
+  "name": "Example Tool",
+  "repository": "owner/repository",
+  "include_prereleases": false,
+  "asset_pattern": "example-*.elf",
+  "description": "What the payload does.",
+  "category": "Utilities & Tools"
+}
+```
+
+`false` selects the most recently published non-draft, non-prerelease
+release. `true` also allows prereleases. GitHub's actual prerelease flag
+controls this; words such as “beta” in a title or tag do not. Publication
+time decides newest, rather than comparing version strings. All release
+pages are checked, so a long prerelease history does not hide stable
+releases.
+
+The selected release must contain exactly one uploaded ELF matching the
+pattern (case-insensitive shell wildcards). A missing or ambiguous ELF
+fails the refresh; it does not silently select an older release.
+
+Optional icons live in [`icons.json`](icons.json) as
+`{"icons": {"KEY": "data:image/png;base64,..."}}`. Add `"icon_key": "KEY"`
+to a source entry to use one. The initial catalog uses Payload Manager's
+default icons.
+
+## Verification and mirrors
+
+Every refresh downloads each selected ELF, checks its size, x86-64 ELF
+header, program headers, segment bounds and executable entry point,
+computes SHA-256, and checks GitHub's SHA-256 digest when supplied.
+Downloaded payloads are never executed. `source` links to upstream
+releases; `source_direct` retains the upstream download; `url` points to
+the verified mirror. `last_update` is the release publication date, and
+`prerelease` records GitHub's flag.
+
+Mirror filenames contain the payload ID, version, and full SHA-256. Even
+if an upstream author replaces a file under the same tag, its old mirror
+URL keeps working. Existing mirror files are verified and never
+overwritten or automatically deleted.
+
+All three downloads must verify, and all mirror uploads must succeed,
+before the manifest is replaced. A failed refresh leaves the previous
+published manifest intact and marks the Actions run as failed. Unchanged
+content produces no commit. Publication runs are serialized.
+
+## Local checks
+
+Python 3.12 or newer is sufficient; there are no Python dependencies.
+
+```sh
+python3 -m unittest discover -s tests -v
+python3 scripts/update_manifest.py
+```
+
+The second command verifies real upstream downloads and writes
+`.preview/manifest.json` using upstream URLs. It needs no write credentials
+and leaves the published manifest alone.
+
+To publish manually with your own authorized environment:
+
+```sh
+python3 scripts/update_manifest.py --publish --repository johnneerdael/pldmgr-manifest
+```
+
+This requires `GITHUB_TOKEN` with permission to write repository contents
+and releases. GitHub Actions supplies it automatically. Forks use their
+own repository through the workflow's `--repository` argument; update
+the README source URL for your fork.
+
+Upstream projects retain their authorship and licenses; their source
+repositories are linked in every manifest entry.
