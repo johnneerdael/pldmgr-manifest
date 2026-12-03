@@ -17,6 +17,8 @@ https://raw.githubusercontent.com/johnneerdael/pldmgr-manifest/main/manifest.jso
 | [PS5 Cleanup](https://github.com/xXBneutzerNameXx/PS5-Cleanup/releases) | Stable releases | `ps5cleanup_*.elf` |
 | [kstuff-ng](https://github.com/EchoStretch/kstuff-ng/releases) | Stable releases and prereleases | `kstuff.elf` |
 | [RecompStore Installer](https://github.com/elripalda/RecompStore/releases) | Stable releases | `RecompStore-Installer.elf` |
+| [zftpd-fast](https://github.com/johnneerdael/zftpd-fast/releases) | Stable releases | `zftpd-fast*.elf` |
+| [zsshd](https://github.com/jinxcase000/zsshd/releases) | Stable releases | `zsshd-ps5-*.elf` |
 
 Only ELF payloads are supported. ZIP app bundles and checksum sidecars are
 excluded. The catalog points to the RecompStore **installer** ELF.
@@ -84,7 +86,7 @@ if an upstream author replaces a file under the same tag, its old mirror
 URL keeps working. Existing mirror files are verified and never
 overwritten or automatically deleted.
 
-All three downloads must verify, and all mirror uploads must succeed,
+All selected downloads must verify, and all mirror uploads must succeed,
 before the manifest is replaced. A failed refresh leaves the previous
 published manifest intact and marks the Actions run as failed. Unchanged
 content produces no commit. Publication runs are serialized.

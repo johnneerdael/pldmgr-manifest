@@ -28,6 +28,24 @@
       "asset_pattern": "RecompStore-Installer.elf",
       "description": "Install RecompStore, a homebrew app store for jailbroken PS5 consoles.",
       "category": "Utilities & Tools"
+    },
+    {
+      "id": "zftpd-fast",
+      "name": "zftpd-fast",
+      "repository": "johnneerdael/zftpd-fast",
+      "include_prereleases": false,
+      "asset_pattern": "zftpd-fast*.elf",
+      "description": "PS5 FTP server with striped transfers and SHA-256 file verification.",
+      "category": "Networking & Servers"
+    },
+    {
+      "id": "zsshd",
+      "name": "zsshd",
+      "repository": "jinxcase000/zsshd",
+      "include_prereleases": false,
+      "asset_pattern": "zsshd-ps5-*.elf",
+      "description": "SSH server payload for PS5 with an interactive shell and built-in file commands.",
+      "category": "Networking & Servers"
     }
   ]
 }
