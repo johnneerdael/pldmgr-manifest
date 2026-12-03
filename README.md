@@ -19,6 +19,7 @@ https://raw.githubusercontent.com/johnneerdael/pldmgr-manifest/main/manifest.jso
 | [RecompStore Installer](https://github.com/elripalda/RecompStore/releases) | Stable releases | `RecompStore-Installer.elf` |
 | [zftpd-fast](https://github.com/johnneerdael/zftpd-fast/releases) | Stable releases | `zftpd-fast*.elf` |
 | [zsshd](https://github.com/jinxcase000/zsshd/releases) | Stable releases | `zsshd-ps5-*.elf` |
+| [shsrv](https://github.com/ps5-payload-dev/shsrv/releases) | Stable releases | `shsrv-ps5.elf` |
 
 Only ELF payloads are supported. ZIP app bundles and checksum sidecars are
 excluded. The catalog points to the RecompStore **installer** ELF.

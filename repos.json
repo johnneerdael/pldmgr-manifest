@@ -46,6 +46,15 @@
       "asset_pattern": "zsshd-ps5-*.elf",
       "description": "SSH server payload for PS5 with an interactive shell and built-in file commands.",
       "category": "Networking & Servers"
+    },
+    {
+      "id": "shsrv",
+      "name": "shsrv",
+      "repository": "ps5-payload-dev/shsrv",
+      "include_prereleases": false,
+      "asset_pattern": "shsrv-ps5.elf",
+      "description": "Telnet-like shell server for PS5 with basic file commands and payload launching on port 2323.",
+      "category": "Networking & Servers"
     }
   ]
 }
