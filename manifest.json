@@ -155,6 +155,20 @@
       "version": "v1.9.2",
       "checksum": "5b03645fd5d0e152eca5b7cb4bb81b2ab3fa55af9f99ce4ed5082aeacc97ad05",
       "prerelease": false
+    },
+    {
+      "id": "leonida-autoload",
+      "name": "Leonida Autoload",
+      "description": "Open-source GTA VI mod menu payload for PS5 (PPSA38500): teleport, player model, vehicle, world and NPC ESP.",
+      "category": "Game Patches",
+      "filename": "leonida-autoload_v0.5b_7e9e78eef279ffd912852583ba4f0bc6176b4fad316f711b807663427a871338.elf",
+      "url": "https://github.com/johnneerdael/pldmgr-manifest/releases/download/payloads-mirror/leonida-autoload_v0.5b_7e9e78eef279ffd912852583ba4f0bc6176b4fad316f711b807663427a871338.elf",
+      "source": "https://github.com/tojala1998/OpenLeonidaLoader/releases",
+      "source_direct": "https://github.com/tojala1998/OpenLeonidaLoader/releases/download/v0.5b/LeonidaAutoload.elf",
+      "last_update": "2026-12-04",
+      "version": "v0.5b",
+      "checksum": "7e9e78eef279ffd912852583ba4f0bc6176b4fad316f711b807663427a871338",
+      "prerelease": false
     }
   ]
 }
