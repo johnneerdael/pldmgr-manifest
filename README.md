@@ -25,6 +25,7 @@ https://raw.githubusercontent.com/johnneerdael/pldmgr-manifest/main/manifest.jso
 | [ps5-mvfg Auto (PS5 Pro)](https://github.com/Swordpdf/ps5-mvfg/releases) | Stable releases | `auto-mvfg120.elf` |
 | [ps5-mvfg Auto (base PS5)](https://github.com/Swordpdf/ps5-mvfg/releases) | Stable releases | `auto-baseps5.elf` |
 | [VI-Patch](https://github.com/ZiZc3/VI-Patch/releases) | Stable releases | `vi-patch.elf` |
+| [Leonida Autoload](https://github.com/tojala1998/OpenLeonidaLoader/releases) | Stable releases | `LeonidaAutoload.elf` |
 
 Only ELF payloads are supported. ZIP app bundles and checksum sidecars are
 excluded. The catalog points to the RecompStore **installer** ELF.

@@ -100,6 +100,15 @@
       "asset_pattern": "vi-patch.elf",
       "description": "Patches for GTA VI on PS5 (PPSA38500): FPS unlock, resolution, PS5 Pro presets, ultrawide and weather fixes.",
       "category": "Game Patches"
+    },
+    {
+      "id": "leonida-autoload",
+      "name": "Leonida Autoload",
+      "repository": "tojala1998/OpenLeonidaLoader",
+      "include_prereleases": false,
+      "asset_pattern": "LeonidaAutoload.elf",
+      "description": "Open-source GTA VI mod menu payload for PS5 (PPSA38500): teleport, player model, vehicle, world and NPC ESP.",
+      "category": "Game Patches"
     }
   ]
 }
