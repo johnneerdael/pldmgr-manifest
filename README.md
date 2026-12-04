@@ -20,6 +20,11 @@ https://raw.githubusercontent.com/johnneerdael/pldmgr-manifest/main/manifest.jso
 | [zftpd-fast](https://github.com/johnneerdael/zftpd-fast/releases) | Stable releases | `zftpd-fast*.elf` |
 | [zsshd](https://github.com/jinxcase000/zsshd/releases) | Stable releases | `zsshd-ps5-*.elf` |
 | [shsrv](https://github.com/ps5-payload-dev/shsrv/releases) | Stable releases | `shsrv-ps5.elf` |
+| [klogsrv](https://github.com/ps5-payload-dev/klogsrv/releases) | Stable releases | `klogsrv-ps5.elf` |
+| [LPZ Framegen](https://github.com/Lilpez/LPZ-Framegen/releases) | Stable releases | `lpz_framegen.elf` |
+| [ps5-mvfg Auto (PS5 Pro)](https://github.com/Swordpdf/ps5-mvfg/releases) | Stable releases | `auto-mvfg120.elf` |
+| [ps5-mvfg Auto (base PS5)](https://github.com/Swordpdf/ps5-mvfg/releases) | Stable releases | `auto-baseps5.elf` |
+| [VI-Patch](https://github.com/ZiZc3/VI-Patch/releases) | Stable releases | `vi-patch.elf` |
 
 Only ELF payloads are supported. ZIP app bundles and checksum sidecars are
 excluded. The catalog points to the RecompStore **installer** ELF.

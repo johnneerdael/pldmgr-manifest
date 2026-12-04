@@ -55,6 +55,51 @@
       "asset_pattern": "shsrv-ps5.elf",
       "description": "Telnet-like shell server for PS5 with basic file commands and payload launching on port 2323.",
       "category": "Networking & Servers"
+    },
+    {
+      "id": "klogsrv",
+      "name": "klogsrv",
+      "repository": "ps5-payload-dev/klogsrv",
+      "include_prereleases": false,
+      "asset_pattern": "klogsrv-ps5.elf",
+      "description": "Kernel log server for PS5 that streams dmesg output over TCP port 3232.",
+      "category": "Networking & Servers"
+    },
+    {
+      "id": "lpz-framegen",
+      "name": "LPZ Framegen",
+      "repository": "Lilpez/LPZ-Framegen",
+      "include_prereleases": false,
+      "asset_pattern": "lpz_framegen.elf",
+      "description": "Frame generation payload for PS5, built on Lossless Scaling frame generation.",
+      "category": "Graphics & Performance"
+    },
+    {
+      "id": "ps5-mvfg-auto",
+      "name": "ps5-mvfg Auto (PS5 Pro)",
+      "repository": "Swordpdf/ps5-mvfg",
+      "include_prereleases": false,
+      "asset_pattern": "auto-mvfg120.elf",
+      "description": "Resident auto-launcher for PS5 Pro that arms motion-vector frame generation (40 to 120 fps) at every game launch.",
+      "category": "Graphics & Performance"
+    },
+    {
+      "id": "ps5-mvfg-auto-base",
+      "name": "ps5-mvfg Auto (base PS5)",
+      "repository": "Swordpdf/ps5-mvfg",
+      "include_prereleases": false,
+      "asset_pattern": "auto-baseps5.elf",
+      "description": "Resident auto-launcher for base PS5 that arms motion-vector frame generation (40 to 120 fps) at every game launch.",
+      "category": "Graphics & Performance"
+    },
+    {
+      "id": "vi-patch",
+      "name": "VI-Patch",
+      "repository": "ZiZc3/VI-Patch",
+      "include_prereleases": false,
+      "asset_pattern": "vi-patch.elf",
+      "description": "Patches for GTA VI on PS5 (PPSA38500): FPS unlock, resolution, PS5 Pro presets, ultrawide and weather fixes.",
+      "category": "Game Patches"
     }
   ]
 }
