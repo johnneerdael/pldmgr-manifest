@@ -7,9 +7,13 @@ on:
   workflow_dispatch:
     inputs:
       discover:
-        description: Search Brewology and community announcements
+        description: Search Reddit and PSX-Place announcements
         type: boolean
         default: false
+      lookback_days:
+        description: Number of UTC calendar days to search (1–30)
+        type: number
+        default: 2
   push:
     branches: [main]
     paths:
@@ -56,7 +60,8 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python3 -m scripts.discover_payloads
+          LOOKBACK_DAYS: ${{ inputs.lookback_days || 2 }}
+        run: python3 -m scripts.discover_payloads --lookback-days "$LOOKBACK_DAYS"
       - name: Commit discoveries
         if: github.event.schedule == '13 18 * * *' || inputs.discover
         run: |

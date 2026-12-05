@@ -187,17 +187,26 @@ importer also supports `--output` for inspecting an index before syncing it.
 
 ### Community announcements
 
-The catalog workflow can search Reddit, Brewology and PSX-Place daily using
-OpenAI web search. Add the Actions secret `OPENAI_API_KEY` to enable it. Run
-**Build PS5 homebrew catalog** with **Search Brewology and community
-announcements** selected to run the search manually. Search coverage depends
-on public indexing.
+The catalog workflow can search r/PS5_Jailbreak, r/ps5homebrew and PSX-Place
+daily using OpenAI web search. Add the Actions secret `OPENAI_API_KEY` to
+enable it. To run it manually, enable **Search Reddit and PSX-Place
+announcements** in **Build PS5 homebrew catalog**. The daily run searches
+today and yesterday in UTC so announcements made after the last run are
+included. A manual run can look back up to 30 days.
 
-New projects with an accessible announcement and a matching upstream release
-asset are queued in `discovery-candidates.json`. To include a candidate,
-review the upstream project and add it to `catalog-sources.json` with its
-asset pattern and evidence link. Release URLs, versions, and checksums are
-resolved from GitHub on subsequent builds. Haul is already configured from
-its author's Reddit announcement.
+The search starts with dated queries for file transfer and storage, then
+media, saves, controllers and accessibility. The API receives a compact
+list of known GitHub projects, pending discoveries and seen Reddit post IDs.
+Each run allows four web tool calls and verifies at most 12 candidates.
+The workflow rejects announcement dates outside the window before querying
+GitHub. GitHub supplies the release date, asset names and checksums, and
+repeated releases or identical binaries are filtered locally. Discovery
+depends on what the public search index exposes.
+
+New projects with a matching upstream release are queued in
+`discovery-candidates.json`. To include a candidate, review the upstream
+project and add it to `catalog-sources.json` with its asset pattern and
+evidence link. Haul is already configured from its author's Reddit
+announcement.
 
 Preview the combined catalog with `python3 -m scripts.build_catalog`.

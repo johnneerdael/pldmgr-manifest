@@ -1,5 +1,9 @@
+from datetime import date
+import io
+import json
+import os
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 from urllib.error import URLError
 
 from scripts import build_catalog as catalog
@@ -91,13 +95,77 @@ class BrewologyTests(unittest.TestCase):
 
 
 class DiscoveryTests(unittest.TestCase):
+    since = date(2026, 12, 4)
+    now = date(2026, 12, 5)
+    reddit = "https://www.reddit.com/r/ps5homebrew/comments/abc123/example/"
+
+    def candidate(self, **changes):
+        return {
+            "name": "Example", "repository": "example/tool", "announced_on": "2026-12-05",
+            "evidence": self.reddit, **changes,
+        }
+
+    def verify(self, candidate, sources, client, checksums=()):
+        return discovery.verified_candidate(candidate, sources, client, self.since, self.now, checksums)
+
+    def test_request_has_inventory_and_search_budget(self):
+        empty = {"status": "completed", "output": [
+            {"type": "message", "content": [{"type": "output_text", "text": '{"candidates": []}'}]}
+        ]}
+        payload = io.BytesIO(json.dumps(empty).encode())
+        with patch.object(discovery, "urlopen", return_value=payload) as fetch:
+            discovery.search_candidates("test", "test-model", self.since, self.now,
+                                        {"j7mbo/nasbridge-ps5"}, {"abc123"})
+        request = json.loads(fetch.call_args.args[0].data)
+        self.assertIn("j7mbo/nasbridge-ps5", request["input"])
+        self.assertIn("abc123", request["input"])
+        self.assertIn("after:2026-12-03", request["input"])
+        self.assertEqual(request["max_tool_calls"], 4)
+
     def test_queue_requires_real_evidence_and_matching_upstream_asset(self):
         client = Mock()
-        client.request.return_value = release()
-        candidate = {"name": "Example", "repository": "example/tool", "tag": "v1",
-                     "filename": "Example.elf", "evidence": PAGE}
-        self.assertIsNone(discovery.verified_candidate(candidate, set(), client))
+        client.request.return_value = [release()]
+        source = "https://old.reddit.com/r/ps5homebrew/comments/abc123/alternate_slug"
+        self.assertIsNone(self.verify(self.candidate(), set(), client))
         client.request.assert_not_called()
-        result = discovery.verified_candidate(candidate, {discovery.url_key(PAGE)}, client)
-        self.assertEqual(result["checksum"], CHECKSUM)
+        result = self.verify(self.candidate(), {discovery.url_key(source)}, client)
+        self.assertEqual(result["assets"], [{"filename": "Example.elf", "checksum": CHECKSUM}])
         self.assertEqual(result["release"], SOURCE + "/releases/tag/v1")
+
+    def test_rejects_stale_announcement_before_github_lookup(self):
+        client = Mock()
+        sources = {discovery.url_key(self.reddit)}
+        self.assertIsNone(self.verify(self.candidate(announced_on="2026-12-03"), sources, client))
+        client.request.assert_not_called()
+
+    def test_rejects_stale_release_and_duplicate_binary(self):
+        client = Mock()
+        sources = {discovery.url_key(self.reddit)}
+        client.request.return_value = [{**release(), "published_at": "2026-12-03T23:59:59Z"}]
+        self.assertIsNone(self.verify(self.candidate(), sources, client))
+        client.request.return_value = [release()]
+        self.assertIsNone(self.verify(self.candidate(), sources, client, {CHECKSUM}))
+
+    def test_selects_recent_elf_release_when_latest_release_has_no_elf(self):
+        client = Mock()
+        with_elf = {**release(), "published_at": "2026-12-04T12:00:00Z"}
+        without_elf = {**release(), "tag_name": "v2", "assets": []}
+        client.request.return_value = [without_elf, with_elf]
+        result = self.verify(self.candidate(), {discovery.url_key(self.reddit)}, client)
+        self.assertEqual(result["tag"], "v1")
+
+
+    def test_known_repo_is_passed_to_search_and_skipped_before_github(self):
+        client = Mock()
+        item = self.candidate(repository="EXAMPLE/TOOL")
+        with (
+            patch.dict(os.environ, {"OPENAI_API_KEY": "test-key"}),
+            patch("sys.argv", ["discover_payloads"]),
+            patch.object(discovery, "catalog_inventory", return_value=({"example/tool"}, set(), set())),
+            patch.object(discovery, "search_candidates", return_value=([item], set())) as search,
+            patch.object(discovery, "GitHub", return_value=client),
+            patch.object(discovery, "write_json"),
+        ):
+            discovery.main()
+        self.assertIn("example/tool", search.call_args.args[4])
+        client.request.assert_not_called()
