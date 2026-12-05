@@ -19,7 +19,7 @@ from scripts.update_manifest import GitHub, select_release, valid_repository
 COMMUNITY_DOMAINS = ["reddit.com", "psx-place.com"]
 SUBREDDITS = {"ps5_jailbreak", "ps5homebrew"}
 FIELDS = ("name", "repository", "evidence", "announced_on")
-DEFAULT_LOOKBACK_DAYS = 2
+DEFAULT_LOOKBACK_DAYS = 1
 MAX_TOOL_CALLS = 4
 MAX_CANDIDATES = 12
 
@@ -45,17 +45,19 @@ def catalog_inventory():
     return repos, checksums, evidence
 
 
-def search_plan(since):
+def search_plan(since, through):
     after = "after:" + (since - timedelta(days=1)).isoformat()
+    before = "before:" + (through + timedelta(days=1)).isoformat()
+    dates = f"{after} {before}"
     return [
-        f"reddit r/PS5_Jailbreak new PS5 homebrew released file transfer storage game moving utility GitHub {after}",
-        f"reddit r/PS5_Jailbreak r/ps5homebrew new PS5 app release media saves controller accessibility GitHub {after}",
-        f"site:psx-place.com PS5 homebrew new app or utility release ELF GitHub {after}",
+        f"reddit r/PS5_Jailbreak new PS5 homebrew released file transfer storage game moving utility GitHub {dates}",
+        f"reddit r/PS5_Jailbreak r/ps5homebrew new PS5 app release media saves controller accessibility GitHub {dates}",
+        f"site:psx-place.com PS5 homebrew new app or utility release ELF GitHub {dates}",
     ]
 
 
 def search_candidates(api_key, model, since, today, known_repos, known_post_ids):
-    query_set = "\n".join(search_plan(since))
+    query_set = "\n".join(search_plan(since, today))
     repos = " ".join(sorted(known_repos))
     posts = " ".join(sorted(known_post_ids))
     request = Request(
@@ -224,9 +226,9 @@ def main():
     known_posts = {key for _, host, key in map(url_key, evidence)
                    if host == "reddit.com" and re.fullmatch(r"[a-z0-9]+", key)}
     model = os.getenv("OPENAI_MODEL") or "gpt-5.4-mini"
-    today = datetime.now(timezone.utc).date()
-    since = today - timedelta(days=args.lookback_days - 1)
-    candidates, sources = search_candidates(key, model, since, today, known, known_posts)
+    through = datetime.now(timezone.utc).date() - timedelta(days=1)
+    since = through - timedelta(days=args.lookback_days - 1)
+    candidates, sources = search_candidates(key, model, since, through, known, known_posts)
     client = GitHub(os.getenv("GITHUB_TOKEN", ""))
     seen = set()
     for candidate in candidates:
@@ -236,7 +238,7 @@ def main():
                 search_key[1] == "reddit.com" and search_key[2] in known_posts):
             continue
         try:
-            item = verified_candidate(candidate, sources, client, since, today, checksums)
+            item = verified_candidate(candidate, sources, client, since, through, checksums)
         except (ValueError, KeyError, OSError, URLError) as error:
             print(f"Skipping candidate {repo}: {error}", file=sys.stderr)
             continue

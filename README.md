@@ -190,9 +190,10 @@ importer also supports `--output` for inspecting an index before syncing it.
 The catalog workflow can search r/PS5_Jailbreak, r/ps5homebrew and PSX-Place
 daily using OpenAI web search. Add the Actions secret `OPENAI_API_KEY` to
 enable it. To run it manually, enable **Search Reddit and PSX-Place
-announcements** in **Build PS5 homebrew catalog**. The daily run searches
-today and yesterday in UTC so announcements made after the last run are
-included. A manual run can look back up to 30 days.
+announcements** in **Build PS5 homebrew catalog**. The daily run is scheduled
+for 01:13 UTC and searches the previous completed UTC calendar day. The
+scheduled searches have no overlap. Late-indexed announcements may be
+missed. A manual run can look back up to 30 completed days.
 
 The search starts with dated queries for file transfer and storage, then
 media, saves, controllers and accessibility. The API receives a compact
