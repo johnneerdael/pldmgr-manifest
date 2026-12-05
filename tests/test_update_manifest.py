@@ -198,6 +198,7 @@ class UpdateTests(unittest.TestCase):
         self.client.data = packaged
         self.client.items[0]['assets'][0].update(
             name='tool-v2.zip', size=len(packaged),
+            digest='sha256:' + hashlib.sha256(packaged).hexdigest(),
             browser_download_url='https://github.com/example/tool/releases/download/v2/tool-v2.zip')
         preview = updater.update(archive_config(), self.client, self.output, False)['payloads'][0]
         self.assertEqual(preview['filename'], 'payload.elf')
@@ -206,6 +207,16 @@ class UpdateTests(unittest.TestCase):
         item = updater.update(archive_config(), self.client, self.output, True)['payloads'][0]
         self.assertIn(hashlib.sha256(ELF).hexdigest(), item['filename'])
         self.assertEqual(self.client.uploaded[item['filename']], ELF)
+
+    def test_archive_digest_mismatch_fails(self):
+        packaged = archive({'payload.elf': ELF})
+        self.client.data = packaged
+        self.client.items[0]['assets'][0].update(
+            name='tool-v2.zip', size=len(packaged), digest='sha256:' + '0' * 64)
+        with self.assertRaises(ValueError):
+            updater.update(archive_config(), self.client, self.output, True)
+        self.assertFalse(self.output.exists())
+        self.assertEqual(self.client.uploaded, {})
 
     def test_archive_member_without_a_valid_elf_fails(self):
         self.client.items[0]['assets'][0]['name'] = 'tool-v2.zip'

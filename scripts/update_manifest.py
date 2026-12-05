@@ -242,6 +242,9 @@ def update(config: dict, client: GitHub, output: Path, publish: bool) -> dict:
         data = client.download(source_url)
         if len(data) != asset.get('size'):
             raise ValueError(f"{entry['id']}: download size does not match GitHub metadata")
+        download_checksum = hashlib.sha256(data).hexdigest()
+        if asset.get('digest') and asset['digest'] != 'sha256:' + download_checksum:
+            raise ValueError(f"{entry['id']}: upstream SHA-256 digest mismatch")
         if member:
             data = extract_elf(data, member)
         try:
@@ -249,8 +252,6 @@ def update(config: dict, client: GitHub, output: Path, publish: bool) -> dict:
         except ValueError as error:
             raise ValueError(f"{entry['id']}: {error}") from error
         checksum = hashlib.sha256(data).hexdigest()
-        if asset.get('digest') and asset['digest'] != 'sha256:' + checksum:
-            raise ValueError(f"{entry['id']}: upstream SHA-256 digest mismatch")
         version = release['tag_name']
         if not isinstance(version, str) or not version:
             raise ValueError(f"{entry['id']}: release has no version tag")
