@@ -1,5 +1,6 @@
 import copy
 import hashlib
+import io
 import json
 from pathlib import Path
 import struct
@@ -7,6 +8,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 from urllib.error import HTTPError
+import zipfile
 
 from scripts import update_manifest as updater
 
@@ -34,6 +36,20 @@ def config():
              'description': 'Example tool', 'category': 'Utilities & Tools'},
         ],
     }
+
+
+def archive(files):
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, 'w') as bundle:
+        for name, data in files.items():
+            bundle.writestr(name, data)
+    return buffer.getvalue()
+
+
+def archive_config():
+    data = config()
+    data['payloads'][0].update(asset_pattern='tool-*.zip', archive_member='payload.elf')
+    return data
 
 
 class SelectionTests(unittest.TestCase):
@@ -67,6 +83,15 @@ class SelectionTests(unittest.TestCase):
         item = release('v1', '2026-01-01T00:00:00Z', names=('payload.elf.sha256', 'tool.zip', 'payload.elf'))
         self.assertEqual(updater.select_asset(item, '*.elf')['name'], 'payload.elf')
 
+    def test_archive_pattern_selects_zip_not_sidecar(self):
+        item = release('v1', '2026-01-01T00:00:00Z', names=('tool.zip.sha256', 'tool.zip'))
+        self.assertEqual(updater.select_asset(item, 'tool*.zip', 'payload.elf')['name'], 'tool.zip')
+
+    def test_ambiguous_or_missing_archive_fails(self):
+        for names in [('a.zip', 'b.zip'), ('tool.elf',), ()]:
+            with self.subTest(names=names), self.assertRaises(ValueError):
+                updater.select_asset(release('v1', '2026-01-01T00:00:00Z', names=names), '*.zip', 'payload.elf')
+
     def test_ambiguous_or_missing_elf_fails(self):
         for names in [('a.elf', 'b.elf'), ('tool.zip',), ()]:
             with self.subTest(names=names), self.assertRaises(ValueError):
@@ -87,6 +112,21 @@ class SelectionTests(unittest.TestCase):
 class ConfigTests(unittest.TestCase):
     def test_valid_config(self):
         self.assertEqual(updater.validate_config(config())[0]['repository'], 'example/tool')
+
+    def test_valid_archive_config(self):
+        entry = updater.validate_config(archive_config())[0]
+        self.assertEqual(entry['archive_member'], 'payload.elf')
+
+    def test_invalid_archive_config_fails(self):
+        for field, value in [('archive_member', '../payload.elf'),
+                             ('archive_member', 'payload.bin'),
+                             ('archive_member', ''),
+                             ('asset_pattern', '*.elf'),
+                             ('asset_pattern', '../*.zip')]:
+            data = archive_config()
+            data['payloads'][0][field] = value
+            with self.subTest(field=field, value=value), self.assertRaises(ValueError):
+                updater.validate_config(data)
 
     def test_duplicate_ids_fail(self):
         data = config()
@@ -152,6 +192,31 @@ class UpdateTests(unittest.TestCase):
         self.addCleanup(self.directory.cleanup)
         self.output = Path(self.directory.name) / 'manifest.json'
         self.client = SourceClient()
+
+    def test_archive_member_is_extracted_and_published_as_the_elf(self):
+        packaged = archive({'README.txt': b'notes', 'payload.elf': ELF})
+        self.client.data = packaged
+        self.client.items[0]['assets'][0].update(
+            name='tool-v2.zip', size=len(packaged),
+            browser_download_url='https://github.com/example/tool/releases/download/v2/tool-v2.zip')
+        preview = updater.update(archive_config(), self.client, self.output, False)['payloads'][0]
+        self.assertEqual(preview['filename'], 'payload.elf')
+        self.assertEqual(preview['checksum'], hashlib.sha256(ELF).hexdigest())
+        self.assertTrue(preview['source_direct'].endswith('/tool-v2.zip'))
+        item = updater.update(archive_config(), self.client, self.output, True)['payloads'][0]
+        self.assertIn(hashlib.sha256(ELF).hexdigest(), item['filename'])
+        self.assertEqual(self.client.uploaded[item['filename']], ELF)
+
+    def test_archive_member_without_a_valid_elf_fails(self):
+        self.client.items[0]['assets'][0]['name'] = 'tool-v2.zip'
+        for packaged in [archive({'README.txt': b'notes'}),
+                         archive({'payload.elf': b'not an ELF'})]:
+            self.client.data = packaged
+            self.client.items[0]['assets'][0]['size'] = len(packaged)
+            with self.subTest(size=len(packaged)), self.assertRaises(ValueError):
+                updater.update(archive_config(), self.client, self.output, True)
+            self.assertFalse(self.output.exists())
+            self.assertEqual(self.client.uploaded, {})
 
     def test_preview_outputs_verified_metadata_and_upstream_url(self):
         result = updater.update(config(), self.client, self.output, False)

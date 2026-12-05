@@ -5,6 +5,7 @@ from datetime import datetime
 import argparse
 import fnmatch
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -13,12 +14,14 @@ import struct
 import sys
 import tempfile
 import time
+import zipfile
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode, urlparse
 from urllib.request import Request, urlopen
 
 
 MIRROR_TAG = 'payloads-mirror'
+MAX_ARCHIVE_ELF_SIZE = 256 * 1024 * 1024
 
 
 def valid_repository(value):
@@ -50,7 +53,16 @@ def validate_config(config: dict) -> list[dict]:
         if type(entry.get('include_prereleases')) is not bool:
             raise ValueError(f'{identity}: include_prereleases must explicitly be true or false')
         pattern = entry.get('asset_pattern', '')
-        if (not isinstance(pattern, str) or not pattern.lower().endswith('.elf')
+        member = entry.get('archive_member')
+        if member is not None:
+            if (not isinstance(member, str) or not member
+                    or '/' in member or '\\' in member
+                    or not member.lower().endswith('.elf')):
+                raise ValueError(f'{identity}: archive_member must name an ELF file inside the archive')
+            if (not isinstance(pattern, str) or not pattern.lower().endswith('.zip')
+                    or '/' in pattern or '\\' in pattern):
+                raise ValueError(f'{identity}: asset_pattern must select ZIP archives when archive_member is set')
+        elif (not isinstance(pattern, str) or not pattern.lower().endswith('.elf')
                 or '/' in pattern or '\\' in pattern):
             raise ValueError(f'{identity}: asset_pattern must select ELF filenames only')
         for field in ('name', 'description', 'category'):
@@ -75,13 +87,28 @@ def select_release(releases: list[dict], include_prereleases: bool) -> dict:
     return max(eligible, key=published)
 
 
-def select_asset(release: dict, pattern: str) -> dict:
+def select_asset(release: dict, pattern: str, archive_member: str | None = None) -> dict:
+    suffix = '.zip' if archive_member else '.elf'
     matches = [a for a in release.get('assets', [])
-               if a.get('state') == 'uploaded' and a.get('name', '').lower().endswith('.elf')
+               if a.get('state') == 'uploaded' and a.get('name', '').lower().endswith(suffix)
                and fnmatch.fnmatchcase(a['name'].lower(), pattern.lower())]
     if len(matches) != 1:
-        raise ValueError(f"{release['tag_name']}: expected exactly one uploaded ELF matching {pattern!r}; found {len(matches)}")
+        raise ValueError(f"{release['tag_name']}: expected exactly one uploaded {suffix.upper()} matching {pattern!r}; found {len(matches)}")
     return matches[0]
+
+
+def extract_elf(archive: bytes, member: str) -> bytes:
+    try:
+        with zipfile.ZipFile(io.BytesIO(archive)) as bundle:
+            matches = [info for info in bundle.infolist() if info.filename == member]
+            if len(matches) != 1:
+                raise ValueError(f'Archive must contain exactly one {member!r}; found {len(matches)}')
+            info = matches[0]
+            if info.is_dir() or info.file_size > MAX_ARCHIVE_ELF_SIZE:
+                raise ValueError(f'Archive member {member!r} is not a usable ELF file')
+            return bundle.read(info)
+    except (zipfile.BadZipFile, RuntimeError, NotImplementedError) as error:
+        raise ValueError(f'Download is not a readable ZIP archive: {error}') from error
 
 
 def validate_elf(data: bytes) -> None:
@@ -209,11 +236,14 @@ def update(config: dict, client: GitHub, output: Path, publish: bool) -> dict:
     for entry in entries:
         repository = entry['repository']
         release = select_release(client.releases(repository), entry['include_prereleases'])
-        asset = select_asset(release, entry['asset_pattern'])
+        member = entry.get('archive_member')
+        asset = select_asset(release, entry['asset_pattern'], member)
         source_url = asset['browser_download_url']
         data = client.download(source_url)
         if len(data) != asset.get('size'):
             raise ValueError(f"{entry['id']}: download size does not match GitHub metadata")
+        if member:
+            data = extract_elf(data, member)
         try:
             validate_elf(data)
         except ValueError as error:
@@ -224,7 +254,7 @@ def update(config: dict, client: GitHub, output: Path, publish: bool) -> dict:
         version = release['tag_name']
         if not isinstance(version, str) or not version:
             raise ValueError(f"{entry['id']}: release has no version tag")
-        filename = asset['name']
+        filename = member or asset['name']
         url = source_url
         if publish:
             safe_version = re.sub(r'[^A-Za-z0-9._-]', '_', version)[:64]

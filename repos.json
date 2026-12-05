@@ -76,20 +76,11 @@
     },
     {
       "id": "ps5-mvfg-auto",
-      "name": "ps5-mvfg Auto (PS5 Pro)",
+      "name": "ps5-mvfg Auto",
       "repository": "Swordpdf/ps5-mvfg",
       "include_prereleases": false,
       "asset_pattern": "auto-mvfg120.elf",
-      "description": "Resident auto-launcher for PS5 Pro that arms motion-vector frame generation (40 to 120 fps) at every game launch.",
-      "category": "Graphics & Performance"
-    },
-    {
-      "id": "ps5-mvfg-auto-base",
-      "name": "ps5-mvfg Auto (base PS5)",
-      "repository": "Swordpdf/ps5-mvfg",
-      "include_prereleases": false,
-      "asset_pattern": "auto-baseps5.elf",
-      "description": "Resident auto-launcher for base PS5 that arms motion-vector frame generation (40 to 120 fps) at every game launch.",
+      "description": "Resident auto-launcher for PS5 and PS5 Pro that arms motion-vector frame generation (40 to 120 fps) at every game launch.",
       "category": "Graphics & Performance"
     },
     {
@@ -109,6 +100,34 @@
       "asset_pattern": "LeonidaAutoload.elf",
       "description": "Open-source GTA VI mod menu payload for PS5 (PPSA38500): teleport, player model, vehicle, world and NPC ESP.",
       "category": "Game Patches"
+    },
+    {
+      "id": "captures-ps5",
+      "name": "Captures for PS5",
+      "repository": "The7mirrors/ps5-captures",
+      "include_prereleases": false,
+      "asset_pattern": "CapturesPS5-v*.zip",
+      "archive_member": "CapturesPS5.elf",
+      "description": "Browse and save PS5 screenshots and clips from any phone or PC on the same network through a QR code, with no account or cloud.",
+      "category": "Utilities & Tools"
+    },
+    {
+      "id": "prospero-mgr",
+      "name": "Prospero Manager",
+      "repository": "notmaj0r/ProsperoMgr",
+      "include_prereleases": false,
+      "asset_pattern": "ProsperoMgr.elf",
+      "description": "Web-based all-in-one homebrew manager for jailbroken PS5 consoles: files, storage, saves, PKG installs, payloads and system monitoring over HTTP.",
+      "category": "Utilities & Tools"
+    },
+    {
+      "id": "prospero-gallery",
+      "name": "ProsperoGallery",
+      "repository": "AmineWallah/ProsperoGallery",
+      "include_prereleases": true,
+      "asset_pattern": "prospero-gallery.elf",
+      "description": "Browse and transfer PS5 screenshots and clips from any phone or PC on the same network through a QR-code gallery.",
+      "category": "Utilities & Tools"
     }
   ]
 }

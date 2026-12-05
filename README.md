@@ -22,13 +22,16 @@ https://raw.githubusercontent.com/johnneerdael/pldmgr-manifest/main/manifest.jso
 | [shsrv](https://github.com/ps5-payload-dev/shsrv/releases) | Stable releases | `shsrv-ps5.elf` |
 | [klogsrv](https://github.com/ps5-payload-dev/klogsrv/releases) | Stable releases | `klogsrv-ps5.elf` |
 | [LPZ Framegen](https://github.com/Lilpez/LPZ-Framegen/releases) | Stable releases | `lpz_framegen.elf` |
-| [ps5-mvfg Auto (PS5 Pro)](https://github.com/Swordpdf/ps5-mvfg/releases) | Stable releases | `auto-mvfg120.elf` |
-| [ps5-mvfg Auto (base PS5)](https://github.com/Swordpdf/ps5-mvfg/releases) | Stable releases | `auto-baseps5.elf` |
+| [ps5-mvfg Auto (PS5 & PS5 Pro)](https://github.com/Swordpdf/ps5-mvfg/releases) | Stable releases | `auto-mvfg120.elf` |
 | [VI-Patch](https://github.com/ZiZc3/VI-Patch/releases) | Stable releases | `vi-patch.elf` |
 | [Leonida Autoload](https://github.com/tojala1998/OpenLeonidaLoader/releases) | Stable releases | `LeonidaAutoload.elf` |
+| [Prospero Manager](https://github.com/notmaj0r/ProsperoMgr/releases) | Stable releases | `ProsperoMgr.elf` |
+| [ProsperoGallery](https://github.com/AmineWallah/ProsperoGallery/releases) | Stable releases and prereleases | `prospero-gallery.elf` |
+| [Captures for PS5](https://github.com/The7mirrors/ps5-captures/releases) | Stable releases | `CapturesPS5-v*.zip` → `CapturesPS5.elf` |
 
-Only ELF payloads are supported. ZIP app bundles and checksum sidecars are
-excluded. The catalog points to the RecompStore **installer** ELF.
+Only ELF payloads are supported. A ZIP is accepted only when `archive_member`
+names a single loadable ELF inside it; other ZIP app bundles and checksum
+sidecars are excluded. The catalog points to the RecompStore **installer** ELF.
 
 ## Automatic updates
 
@@ -47,8 +50,9 @@ in public repositories after 60 days without repository activity. See
 ## Edit the repository list
 
 Edit [`repos.json`](repos.json). Each entry has a stable unique `id`, a
-display `name`, an `owner/repository`, an ELF `asset_pattern`, metadata,
-and an explicit `include_prereleases` boolean:
+display `name`, an `owner/repository`, an ELF `asset_pattern` (or a ZIP
+pattern plus `archive_member`), metadata, and an explicit
+`include_prereleases` boolean:
 
 ```json
 {
@@ -62,6 +66,19 @@ and an explicit `include_prereleases` boolean:
 }
 ```
 
+When a project only publishes its payload inside an archive, select the ZIP
+and name the ELF member to extract:
+
+```json
+{
+  "asset_pattern": "example-*.zip",
+  "archive_member": "Example.elf"
+}
+```
+
+The archive must contain exactly one file with that name, and the extracted
+file is validated and mirrored as if it had been uploaded directly.
+
 `false` selects the most recently published non-draft, non-prerelease
 release. `true` also allows prereleases. GitHub's actual prerelease flag
 controls this; words such as “beta” in a title or tag do not. Publication
@@ -70,7 +87,8 @@ pages are checked, so a long prerelease history does not hide stable
 releases.
 
 The selected release must contain exactly one uploaded ELF matching the
-pattern (case-insensitive shell wildcards). A missing or ambiguous ELF
+pattern (case-insensitive shell wildcards), or one ZIP matching the pattern
+with the configured `archive_member` inside it. A missing or ambiguous asset
 fails the refresh; it does not silently select an older release.
 
 Optional icons live in [`icons.json`](icons.json) as
