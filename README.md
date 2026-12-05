@@ -187,27 +187,29 @@ importer also supports `--output` for inspecting an index before syncing it.
 
 ### Community announcements
 
-The catalog workflow can search r/PS5_Jailbreak, r/ps5homebrew and PSX-Place
-daily using OpenAI web search. Add the Actions secret `OPENAI_API_KEY` to
-enable it. To run it manually, enable **Search Reddit and PSX-Place
-announcements** in **Build PS5 homebrew catalog**. The daily run is scheduled
-for 01:13 UTC and searches the previous completed UTC calendar day. The
-scheduled searches have no overlap. Late-indexed announcements may be
-missed. A manual run can look back up to 30 completed days.
+The catalog workflow can search r/PS5_Jailbreak daily using OpenAI web
+search. Add the Actions secret `OPENAI_API_KEY` to enable it. The daily run
+at 01:13 UTC checks the previous completed UTC calendar day, with no
+overlap. Late-indexed announcements may be missed.
 
-The search starts with dated queries for file transfer and storage, then
-media, saves, controllers and accessibility. The API receives a compact
-list of known GitHub projects, pending discoveries and seen Reddit post IDs.
-Each run allows four web tool calls and verifies at most 12 candidates.
-The workflow rejects announcement dates outside the window before querying
-GitHub. GitHub supplies the release date, asset names and checksums, and
-repeated releases or identical binaries are filtered locally. Discovery
-depends on what the public search index exposes.
+To try GPT-6.1 Terra with high reasoning, enable **Search the last 24 hours
+on r/PS5_Jailbreak** in **Build PS5 homebrew catalog**. This manual run
+covers the rolling 24-hour window by default, with up to 30 days for a
+backfill. For scheduled runs, set the Actions variables `OPENAI_MODEL` and
+`OPENAI_REASONING_EFFORT` to change the model and reasoning level.
 
-New projects with a matching upstream release are queued in
-`discovery-candidates.json`. To include a candidate, review the upstream
-project and add it to `catalog-sources.json` with its asset pattern and
-evidence link. Haul is already configured from its author's Reddit
-announcement.
+The search gets a compact list of projects and posts already tracked or
+queued. It has a four-call web tool budget and returns at most 12 candidates.
+For an unfamiliar project, the workflow uses Reddit's public post embed to
+check the exact timestamp and confirm the GitHub link appears on the post.
+It then reads the publisher's GitHub release and keeps standalone ELF files
+with a SHA-256 digest that are missing from the catalog.
+
+The workflow writes the Reddit URL and posting time, original GitHub URL,
+repository, description, release tag and timestamp, prerelease flag, and
+verified asset names, URLs, sizes and checksums to
+`discovery-candidates.json`. To approve a candidate, add it to
+`catalog-sources.json` with its asset pattern and evidence link. Haul is
+already in the catalog from its author's Reddit announcement.
 
 Preview the combined catalog with `python3 -m scripts.build_catalog`.

@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import datetime, timezone
 import io
 import json
 import os
@@ -95,79 +95,88 @@ class BrewologyTests(unittest.TestCase):
 
 
 class DiscoveryTests(unittest.TestCase):
-    since = date(2026, 12, 5)
-    now = date(2026, 12, 5)
-    reddit = "https://www.reddit.com/r/ps5homebrew/comments/abc123/example/"
+    start = datetime(2026, 12, 5, tzinfo=timezone.utc)
+    end = datetime(2026, 12, 6, tzinfo=timezone.utc)
+    reddit = "https://www.reddit.com/r/PS5_Jailbreak/comments/abc123/example/"
 
     def candidate(self, **changes):
         return {
-            "name": "Example", "repository": "example/tool", "announced_on": "2026-12-05",
-            "evidence": self.reddit, **changes,
+            "name": "Example", "description": "Copy games", "category": "Utilities & Tools",
+            "evidence": self.reddit, "github_url": SOURCE + "/releases/latest", **changes,
         }
 
-    def verify(self, candidate, sources, client, checksums=()):
-        return discovery.verified_candidate(candidate, sources, client, self.since, self.now, checksums)
+    def verify(self, candidate, client, checksums=(), *, posted="2026-12-05T15:55:40+00:00",
+               link=SOURCE + "/releases/latest"):
+        post = discovery.RedditEmbed()
+        post.feed(f'<faceplate-timeago ts="{posted}"></faceplate-timeago><a href="{link}">source</a>')
+        with patch.object(discovery, "fetch_post", return_value=post):
+            return discovery.verified_candidate(candidate, "abc123", client, self.start, self.end, checksums)
 
-    def test_request_has_inventory_and_search_budget(self):
+    def test_request_has_inventory_model_and_search_budget(self):
         empty = {"status": "completed", "output": [
             {"type": "message", "content": [{"type": "output_text", "text": '{"candidates": []}'}]}
         ]}
         payload = io.BytesIO(json.dumps(empty).encode())
         with patch.object(discovery, "urlopen", return_value=payload) as fetch:
-            discovery.search_candidates("test", "test-model", self.since, self.now,
+            discovery.search_candidates("test", "gpt-6.1-terra", "high", self.start, self.end,
                                         {"j7mbo/nasbridge-ps5"}, {"abc123"})
         request = json.loads(fetch.call_args.args[0].data)
         self.assertIn("j7mbo/nasbridge-ps5", request["input"])
         self.assertIn("abc123", request["input"])
         self.assertIn("after:2026-12-04 before:2026-12-06", request["input"])
+        self.assertEqual(request["tools"][0]["filters"]["allowed_domains"], ["reddit.com"])
+        self.assertEqual(request["reasoning"]["effort"], "high")
         self.assertEqual(request["max_tool_calls"], 4)
 
-    def test_queue_requires_real_evidence_and_matching_upstream_asset(self):
+    def test_queue_requires_the_link_from_the_original_post(self):
         client = Mock()
-        client.request.return_value = [release()]
-        source = "https://old.reddit.com/r/ps5homebrew/comments/abc123/alternate_slug"
-        self.assertIsNone(self.verify(self.candidate(), set(), client))
+        item = release()
+        item["assets"][0]["size"] = 42
+        client.request.return_value = [item]
+        self.assertIsNone(self.verify(self.candidate(), client, link="https://github.com/other/tool"))
         client.request.assert_not_called()
-        result = self.verify(self.candidate(), {discovery.url_key(source)}, client)
-        self.assertEqual(result["assets"], [{"filename": "Example.elf", "checksum": CHECKSUM}])
+        result = self.verify(self.candidate(), client)
+        self.assertEqual(result["assets"],
+                         [{"filename": "Example.elf", "sha256": CHECKSUM, "size": 42, "url": ASSET}])
+        self.assertEqual(result["posted_at"], "2026-12-05T15:55:40+00:00")
         self.assertEqual(result["release"], SOURCE + "/releases/tag/v1")
 
-    def test_rejects_stale_announcement_before_github_lookup(self):
+    def test_rejects_stale_post_before_github_lookup(self):
         client = Mock()
-        sources = {discovery.url_key(self.reddit)}
-        self.assertIsNone(self.verify(self.candidate(announced_on="2026-12-04"), sources, client))
+        self.assertIsNone(self.verify(self.candidate(), client, posted="2026-12-04T23:59:59Z"))
+        self.assertIsNone(self.verify(self.candidate(), client, posted="2026-12-06T00:00:00Z"))
         client.request.assert_not_called()
 
-    def test_rejects_stale_release_and_duplicate_binary(self):
-        client = Mock()
-        sources = {discovery.url_key(self.reddit)}
-        client.request.return_value = [{**release(), "published_at": "2026-12-04T23:59:59Z"}]
-        self.assertIsNone(self.verify(self.candidate(), sources, client))
-        client.request.return_value = [release()]
-        self.assertIsNone(self.verify(self.candidate(), sources, client, {CHECKSUM}))
+    def test_rejects_other_subreddits_and_comments(self):
+        self.assertEqual(discovery.reddit_post_id(self.reddit), "abc123")
+        self.assertIsNone(discovery.reddit_post_id(self.reddit.replace("PS5_Jailbreak", "ps5homebrew")))
+        self.assertIsNone(discovery.reddit_post_id(self.reddit + "abc987/"))
 
-    def test_selects_recent_elf_release_when_latest_release_has_no_elf(self):
+    def test_follows_specific_release_and_skips_duplicate_binary(self):
         client = Mock()
-        with_elf = release()
-        without_elf = {**release(), "published_at": "2026-12-05T13:00:00Z", "tag_name": "v2", "assets": []}
-        client.request.return_value = [without_elf, with_elf]
-        result = self.verify(self.candidate(), {discovery.url_key(self.reddit)}, client)
+        client.request.return_value = {**release(), "assets": [{**release()["assets"][0], "size": 42}]}
+        tag_url = SOURCE + "/releases/tag/v1"
+        candidate = self.candidate(github_url=tag_url)
+        result = self.verify(candidate, client, link=tag_url)
         self.assertEqual(result["tag"], "v1")
+        client.request.assert_called_once_with("GET", "/repos/example/tool/releases/tags/v1")
+        self.assertIsNone(self.verify(candidate, client, {CHECKSUM}, link=tag_url))
 
-
-    def test_known_repo_is_passed_to_search_and_skipped_before_github(self):
+    def test_known_repo_is_passed_to_search_and_skipped_before_fetching_reddit_or_github(self):
         client = Mock()
-        item = self.candidate(repository="EXAMPLE/TOOL")
+        item = self.candidate(github_url="https://github.com/EXAMPLE/TOOL")
         with (
             patch.dict(os.environ, {"OPENAI_API_KEY": "test-key"}),
-            patch("sys.argv", ["discover_payloads"]),
+            patch("sys.argv", ["discover_payloads", "--rolling"]),
             patch.object(discovery, "catalog_inventory", return_value=({"example/tool"}, set(), set())),
-            patch.object(discovery, "search_candidates", return_value=([item], set())) as search,
+            patch.object(discovery, "search_candidates", return_value=([item], {"abc123"})) as search,
+            patch.object(discovery, "fetch_post") as fetch_post,
             patch.object(discovery, "GitHub", return_value=client),
             patch.object(discovery, "write_json"),
         ):
             discovery.main()
-        since, through = search.call_args.args[2:4]
-        self.assertEqual(since, through)
-        self.assertIn("example/tool", search.call_args.args[4])
+        start, end = search.call_args.args[3:5]
+        self.assertEqual((end - start).total_seconds(), 86400)
+        self.assertIn("example/tool", search.call_args.args[5])
+        fetch_post.assert_not_called()
         client.request.assert_not_called()

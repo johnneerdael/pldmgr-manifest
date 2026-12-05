@@ -7,11 +7,11 @@ on:
   workflow_dispatch:
     inputs:
       discover:
-        description: Search Reddit and PSX-Place announcements
+        description: Search the last 24 hours on r/PS5_Jailbreak
         type: boolean
         default: false
       lookback_days:
-        description: Number of completed UTC calendar days to search (1–30)
+        description: Number of 24-hour periods in a manual backfill (1–30)
         type: number
         default: 1
   push:
@@ -58,10 +58,15 @@ jobs:
         if: github.event.schedule == '13 1 * * *' || inputs.discover
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}
+          OPENAI_MODEL: ${{ inputs.discover && 'gpt-6.1-terra' || vars.OPENAI_MODEL }}
+          OPENAI_REASONING_EFFORT: ${{ inputs.discover && 'high' || vars.OPENAI_REASONING_EFFORT }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           LOOKBACK_DAYS: ${{ inputs.lookback_days || 1 }}
-        run: python3 -m scripts.discover_payloads --lookback-days "$LOOKBACK_DAYS"
+          ROLLING_WINDOW: ${{ inputs.discover }}
+        run: |
+          args=(--lookback-days "$LOOKBACK_DAYS")
+          if [ "$ROLLING_WINDOW" = true ]; then args+=(--rolling); fi
+          python3 -m scripts.discover_payloads "${args[@]}"
       - name: Commit discoveries
         if: github.event.schedule == '13 1 * * *' || inputs.discover
         run: |
