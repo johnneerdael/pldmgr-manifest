@@ -142,3 +142,62 @@ the README source URL for your fork.
 
 Upstream projects retain their authorship and licenses; their source
 repositories are linked in every manifest entry.
+
+## Wider PS5 homebrew catalog
+
+Use [`payloads.json`](payloads.json) as a second PLD MGR source for apps and
+utilities discovered across catalogs. The combined feed takes the personal
+manifest's app and tool entries first, then approved projects in
+[`catalog-sources.json`](catalog-sources.json), and then direct release assets
+from [Atlas](https://github.com/lucaszhongsj/ps5-payloads-atlas) and the
+Brewology cache. It uses project identity and SHA-256 to remove duplicate
+entries. The catalog rebuilds every four hours on `main`.
+
+```text
+https://raw.githubusercontent.com/johnneerdael/pldmgr-manifest/main/payloads.json
+```
+
+The catalog links to original versioned release assets when it imports
+Atlas, Brewology, or a new approved project. These entries carry the SHA-256
+published by the catalog or release host. A matching checksum establishes
+file identity. Firmware compatibility and the behavior of each payload depend
+on the publisher's release.
+
+### Brewology through a local resolver
+
+Run this from the checkout on the machine that can reach your resolver.
+Choose the command that matches the resolver protocol.
+
+```sh
+BREWOLOGY_PROXY_URL=http://localhost:8080 python3 -m scripts.scrape_brewology
+BREWOLOGY_FLARESOLVERR_URL=http://localhost:8191/v1 python3 -m scripts.scrape_brewology
+```
+
+The importer scans What's New by default. For backfill, pass one or more
+`--index` options with Brewology PS5 listing URLs, such as
+`https://store.brewology.com/ps5/tools/` and
+`https://store.brewology.com/ps5/payloads/`. It requires a source repository
+link and an unambiguous ELF filename that matches a recent published
+GitHub release. Unresolved pages keep their previously indexed releases.
+
+The importer writes `brewology-payloads.json` in the checkout. Schedule it on
+your LAN host and sync that file to the repository over Git to feed the
+catalog. A push to `main` containing the index triggers a rebuild. The
+importer also supports `--output` for inspecting an index before syncing it.
+
+### Community announcements
+
+The catalog workflow can search Reddit, Brewology and PSX-Place daily using
+OpenAI web search. Add the Actions secret `OPENAI_API_KEY` to enable it. Run
+**Build PS5 homebrew catalog** with **Search Brewology and community
+announcements** selected to run the search manually. Search coverage depends
+on public indexing.
+
+New projects with an accessible announcement and a matching upstream release
+asset are queued in `discovery-candidates.json`. To include a candidate,
+review the upstream project and add it to `catalog-sources.json` with its
+asset pattern and evidence link. Release URLs, versions, and checksums are
+resolved from GitHub on subsequent builds. Haul is already configured from
+its author's Reddit announcement.
+
+Preview the combined catalog with `python3 -m scripts.build_catalog`.

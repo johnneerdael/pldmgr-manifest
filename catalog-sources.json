@@ -1,0 +1,35 @@
+{
+  "atlas": "https://lucaszhongsj.github.io/ps5-payloads-atlas/payloads.json",
+  "payloads": [
+    {
+      "id": "haul",
+      "name": "Haul",
+      "repository": "Dang3rZone/Haul",
+      "include_prereleases": false,
+      "asset_pattern": "haul.elf",
+      "description": "Move PS5 games between internal and external storage with space checks and a browser dashboard.",
+      "category": "Utilities & Tools",
+      "evidence": "https://www.reddit.com/r/PS5_Jailbreak/comments/1ydl1qs/haul_v03_is_out_a_moving_company_for_your_ps5/"
+    },
+    {
+      "id": "ps5-playtime-tracker",
+      "name": "Playtime Tracker",
+      "repository": "gowithme-club/ps5-playtime-tracker",
+      "include_prereleases": false,
+      "asset_pattern": "gowithme.club_*.elf",
+      "description": "Track PS5 and PS4 play sessions and trophies and sync them to a gowithme.club profile.",
+      "category": "Utilities & Tools",
+      "evidence": "https://store.brewology.com/ps5/playtime-tracker/"
+    },
+    {
+      "id": "nasbridge-ps5",
+      "name": "NASBridge",
+      "repository": "J7mbo/nasbridge-ps5",
+      "include_prereleases": false,
+      "asset_pattern": "NASBridge-*.elf",
+      "description": "Browse PS5 games on an SMB or WebDAV share and copy them to the console or USB storage.",
+      "category": "Networking & Servers",
+      "evidence": "https://store.brewology.com/ps5/nasbridge/"
+    }
+  ]
+}
