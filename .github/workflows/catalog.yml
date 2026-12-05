@@ -3,13 +3,17 @@ name: Build PS5 homebrew catalog
 on:
   schedule:
     - cron: '47 */4 * * *'
-    - cron: '13 18 * * *'
+    - cron: '13 1 * * *'
   workflow_dispatch:
     inputs:
       discover:
-        description: Search Brewology and community announcements
+        description: Search Reddit and PSX-Place announcements
         type: boolean
         default: false
+      lookback_days:
+        description: Number of completed UTC calendar days to search (1–30)
+        type: number
+        default: 1
   push:
     branches: [main]
     paths:
@@ -51,14 +55,15 @@ jobs:
           git commit -m 'chore: refresh PS5 homebrew catalog'
           git push origin HEAD:main
       - name: Discover new projects
-        if: github.event.schedule == '13 18 * * *' || inputs.discover
+        if: github.event.schedule == '13 1 * * *' || inputs.discover
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python3 -m scripts.discover_payloads
+          LOOKBACK_DAYS: ${{ inputs.lookback_days || 1 }}
+        run: python3 -m scripts.discover_payloads --lookback-days "$LOOKBACK_DAYS"
       - name: Commit discoveries
-        if: github.event.schedule == '13 18 * * *' || inputs.discover
+        if: github.event.schedule == '13 1 * * *' || inputs.discover
         run: |
           if [ ! -f discovery-candidates.json ]; then exit 0; fi
           git add discovery-candidates.json
