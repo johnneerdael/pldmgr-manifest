@@ -298,13 +298,33 @@ def load_atlas_entries(config, client, feed, previous, override=None, used_ids=(
     )
 
 
+def read_personal(path):
+    """The personal, verified ELF list staged by ``update_manifest.py``.
+
+    It is an intermediate input, never a published file: every output goes to
+    ``payloads.json``. A missing staging file is not fatal in a local preview.
+    """
+    path = Path(path)
+    if not path.exists():
+        print(f"Warning: personal manifest not found at {path}; "
+              "building without the verified personal entries", file=sys.stderr)
+        return {"payloads": []}
+    document = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(document.get("payloads"), list):
+        raise ValueError(f"{path}: payloads must be a list")
+    return document
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=Path(".preview/payloads.json"))
+    parser.add_argument("--personal", type=Path,
+                        default=Path(os.getenv("PERSONAL_MANIFEST", ".preview/personal.json")),
+                        help="Staged personal ELF list from update_manifest.py")
     parser.add_argument("--atlas-sources", type=Path,
                         help="Path to a ps5-payloads-atlas sources/ checkout")
     args = parser.parse_args()
-    personal = json.loads(Path("manifest.json").read_text(encoding="utf-8"))
+    personal = read_personal(args.personal)
     config = json.loads(Path("catalog-sources.json").read_text(encoding="utf-8"))
     approved = validate_config({**config, "name": "Discovery sources", "mirror_repository": "local/catalog"})
     previous = {}

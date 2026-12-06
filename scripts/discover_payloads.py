@@ -34,7 +34,7 @@ def read_catalog(path):
 
 def catalog_inventory():
     rows = []
-    for path in (Path("manifest.json"), Path("payloads.json"), Path("brewology-payloads.json")):
+    for path in (Path("payloads.json"), Path("brewology-payloads.json")):
         rows.extend(read_catalog(path))
     config = json.loads(Path("catalog-sources.json").read_text(encoding="utf-8"))["payloads"]
     repos = {

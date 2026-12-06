@@ -21,9 +21,12 @@ on:
     paths:
       - brewology-payloads.json
       - catalog-sources.json
+      - icons.json
+      - repos.json
       - scripts/atlas_sources.py
       - scripts/build_catalog.py
       - scripts/discover_payloads.py
+      - scripts/update_manifest.py
       - .github/workflows/catalog.yml
 
 permissions:
@@ -37,7 +40,7 @@ jobs:
   catalog:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # The Atlas sources are the repository lists and curation behind its published
@@ -54,10 +57,17 @@ jobs:
           python-version: '3.12'
       - name: Test build and discovery
         run: python3 -m unittest discover -s tests -v
+      # Verify and mirror the personal ELF list into a staging file. It is an
+      # input to the catalog build, never a published manifest.
+      - name: Verify and mirror personal ELF payloads
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 scripts/update_manifest.py --publish --repository "$GITHUB_REPOSITORY" --output .preview/personal.json
       - name: Build catalog
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ATLAS_SOURCES_PATH: .atlas-sources/sources
+          PERSONAL_MANIFEST: .preview/personal.json
         run: python3 -m scripts.build_catalog --output payloads.json
       - name: Commit catalog
         run: |

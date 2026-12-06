@@ -1,15 +1,16 @@
-# Personal PS5 Payloads
+# PS5 Payloads
 
-[![Update payload manifest](https://github.com/johnneerdael/pldmgr-manifest/actions/workflows/update.yml/badge.svg)](https://github.com/johnneerdael/pldmgr-manifest/actions/workflows/update.yml)
+[![Build PS5 homebrew catalog](https://github.com/johnneerdael/pldmgr-manifest/actions/workflows/catalog.yml/badge.svg)](https://github.com/johnneerdael/pldmgr-manifest/actions/workflows/catalog.yml)
 
 An ELF-only source for PS5 Payload Manager, refreshed by GitHub Actions
-every two hours. Verified downloads are mirrored in this repository's
+every two hours. [`payloads.json`](payloads.json) is the only published
+manifest. Verified personal downloads are mirrored in this repository's
 [`payloads-mirror` release](https://github.com/johnneerdael/pldmgr-manifest/releases/tag/payloads-mirror).
 
 Add this source URL in Payload Manager:
 
 ```text
-https://raw.githubusercontent.com/johnneerdael/pldmgr-manifest/main/manifest.json
+https://raw.githubusercontent.com/johnneerdael/pldmgr-manifest/main/payloads.json
 ```
 
 | Payload | Update channel | Selected release asset |
@@ -35,10 +36,15 @@ sidecars are excluded. The catalog points to the RecompStore **installer** ELF.
 
 ## Automatic updates
 
-The [update workflow](.github/workflows/update.yml) runs every two hours at
-:17 past the even hour (00:17, 02:17, 04:17, … UTC). It also runs after
+The [catalog workflow](.github/workflows/catalog.yml) runs every two hours
+at :47 past the even hour (00:47, 02:47, 04:47, … UTC). It also runs after
 updater/configuration changes on `main`. To refresh immediately, open
-**Actions → Update payload manifest → Run workflow**.
+**Actions → Build PS5 homebrew catalog → Run workflow**.
+
+Each run verifies and mirrors the personal ELFs listed in `repos.json` into a
+staging file, then rebuilds `payloads.json` from those entries, the approved
+and extra sources in `catalog-sources.json`, the Atlas sources and the
+Brewology cache. Only `payloads.json` is committed.
 
 The workflow uses GitHub's built-in `GITHUB_TOKEN` with `contents: write`;
 no personal token or external scheduler is needed. It must remain on the
@@ -122,17 +128,20 @@ Python 3.12 or newer is sufficient; there are no Python dependencies.
 
 ```sh
 python3 -m unittest discover -s tests -v
-python3 scripts/update_manifest.py
+python3 scripts/update_manifest.py                 # writes .preview/personal.json
+python3 -m scripts.build_catalog --personal .preview/personal.json
 ```
 
-The second command verifies real upstream downloads and writes
-`.preview/manifest.json` using upstream URLs. It needs no write credentials
-and leaves the published manifest alone.
+The second command verifies real upstream downloads into
+`.preview/personal.json` using upstream URLs; it needs no write credentials.
+The third builds `.preview/payloads.json` from that staging list plus the
+catalog sources, leaving the published `payloads.json` alone.
 
 To publish manually with your own authorized environment:
 
 ```sh
 python3 scripts/update_manifest.py --publish --repository johnneerdael/pldmgr-manifest
+python3 -m scripts.build_catalog --output payloads.json --personal .preview/personal.json
 ```
 
 This requires `GITHUB_TOKEN` with permission to write repository contents
@@ -141,18 +150,17 @@ own repository through the workflow's `--repository` argument; update
 the README source URL for your fork.
 
 Upstream projects retain their authorship and licenses; their source
-repositories are linked in every manifest entry.
+repositories are linked in every catalog entry.
 
-## Wider PS5 homebrew catalog
+## What the catalog contains
 
-Use [`payloads.json`](payloads.json) as a second PLD MGR source for apps and
-utilities discovered across catalogs. The combined feed takes the personal
-manifest's app and tool entries first, then approved projects in
+[`payloads.json`](payloads.json) is the single source: it contains the
+verified personal ELF entries first, then approved projects in
 [`catalog-sources.json`](catalog-sources.json), then repositories resolved
 directly from [Atlas](https://github.com/lucaszhongsj/ps5-payloads-atlas)
-sources, and finally the published Atlas feed and the Brewology cache. It uses
-project identity and SHA-256 to remove duplicate entries. The catalog rebuilds
-every two hours on `main`.
+sources, then locally curated `extra_sources`, and finally the published Atlas
+feed and the Brewology cache. Project identity and SHA-256 remove duplicate
+entries. The catalog rebuilds every two hours on `main`.
 
 The Atlas `sources/` tree (`manual/additional.json`, `manual/manual.toml` and
 `mirror/*.json`) is read from a sparse checkout of
@@ -170,10 +178,6 @@ theghostonline.dev VR and streaming payloads (`Ghost VR`, `PS5VR`,
 `AstroBotVR2` and `Ghost Stream`). Forgejo/Gitea hosts are read through their
 public release API, and the checksum is copied from the publisher's attached
 `SHA256SUMS` file when the API exposes no digest.
-
-```text
-https://raw.githubusercontent.com/johnneerdael/pldmgr-manifest/main/payloads.json
-```
 
 The catalog links to original versioned release assets when it imports
 Atlas, Brewology, or a new approved project. These entries carry the SHA-256
@@ -231,4 +235,6 @@ verified asset names, URLs, sizes and checksums to
 `catalog-sources.json` with its asset pattern and evidence link. Haul is
 already in the catalog from its author's Reddit announcement.
 
-Preview the combined catalog with `python3 -m scripts.build_catalog`.
+Preview the single catalog with
+`python3 -m scripts.build_catalog --personal .preview/personal.json` after
+staging the personal list with `python3 scripts/update_manifest.py`.

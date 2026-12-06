@@ -2,6 +2,8 @@ from datetime import datetime, timezone
 import io
 import json
 import os
+from pathlib import Path
+import tempfile
 import unittest
 from unittest.mock import Mock, patch
 from urllib.error import URLError
@@ -53,6 +55,15 @@ class CatalogTests(unittest.TestCase):
             {"payloads": [personal]}, [feed_record(), atlas], [scraped], [], {}, Mock(), "atlas"
         )
         self.assertEqual([item["id"] for item in result["payloads"]], ["brewology-other", "my-tool"])
+
+    def test_personal_staging_is_optional_and_validated(self):
+        with tempfile.TemporaryDirectory() as directory:
+            missing = Path(directory) / "missing.json"
+            self.assertEqual(catalog.read_personal(missing), {"payloads": []})
+            invalid = Path(directory) / "invalid.json"
+            invalid.write_text('{"payloads": {}}', encoding="utf-8")
+            with self.assertRaises(ValueError):
+                catalog.read_personal(invalid)
 
     def test_failed_release_lookup_keeps_previous_approved_entry(self):
         client = Mock()

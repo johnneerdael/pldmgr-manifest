@@ -203,7 +203,7 @@ class GitHub:
             error.close()
             release = self.request('POST', root + '/releases', {
                 'tag_name': tag, 'name': 'PS5 Payloads Mirror',
-                'body': 'Verified ELF files referenced by manifest.json. Managed automatically.',
+                'body': 'Verified ELF files referenced by payloads.json. Managed automatically.',
                 'draft': False, 'prerelease': False, 'make_latest': 'false',
             })
         if release.get('draft') or release.get('prerelease'):
@@ -295,9 +295,10 @@ def update(config: dict, client: GitHub, output: Path, publish: bool) -> dict:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--config', type=Path, default=Path('repos.json'))
-    parser.add_argument('--output', type=Path)
+    parser.add_argument('--output', type=Path,
+                        help='Staging file consumed by build_catalog (default: .preview/personal.json)')
     parser.add_argument('--repository', help='Override the mirror owner/repository (useful in forks)')
-    parser.add_argument('--publish', action='store_true', help='Upload mirror assets before replacing manifest.json')
+    parser.add_argument('--publish', action='store_true', help='Upload mirror assets while staging the personal ELF list')
     args = parser.parse_args()
     token = os.environ.get('GITHUB_TOKEN', '')
     if args.publish and not token:
@@ -306,7 +307,7 @@ def main():
         config = json.loads(args.config.read_text(encoding='utf-8'))
         if args.repository:
             config['mirror_repository'] = args.repository
-        output = args.output or Path('manifest.json' if args.publish else '.preview/manifest.json')
+        output = args.output or Path('.preview/personal.json')
         update(config, GitHub(token), output, args.publish)
         print(f'Wrote verified catalog: {output}')
     except (ValueError, KeyError, TypeError, OSError, URLError) as error:
