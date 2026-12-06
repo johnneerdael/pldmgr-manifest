@@ -2,7 +2,8 @@ name: Update payload manifest
 
 on:
   schedule:
-    - cron: '17 */4 * * *'
+    # Refresh the personal ELF manifest every two hours.
+    - cron: '17 */2 * * *'
   workflow_dispatch:
   push:
     branches: [main]

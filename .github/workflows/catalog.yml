@@ -2,7 +2,9 @@ name: Build PS5 homebrew catalog
 
 on:
   schedule:
-    - cron: '47 */4 * * *'
+    # Rebuild the catalog from the Atlas sources and the personal manifest every two hours.
+    - cron: '47 */2 * * *'
+    # The AI-powered search stays on its once-a-day schedule.
     - cron: '13 1 * * *'
   workflow_dispatch:
     inputs:
@@ -19,6 +21,7 @@ on:
     paths:
       - brewology-payloads.json
       - catalog-sources.json
+      - scripts/atlas_sources.py
       - scripts/build_catalog.py
       - scripts/discover_payloads.py
       - .github/workflows/catalog.yml
@@ -34,9 +37,18 @@ jobs:
   catalog:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The Atlas sources are the repository lists and curation behind its published
+      # feed. Reading them directly keeps this catalog fresh between Atlas rebuilds.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: lucaszhongsj/ps5-payloads-atlas
+          ref: main
+          path: .atlas-sources
+          sparse-checkout: sources
+          persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
@@ -45,6 +57,7 @@ jobs:
       - name: Build catalog
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ATLAS_SOURCES_PATH: .atlas-sources/sources
         run: python3 -m scripts.build_catalog --output payloads.json
       - name: Commit catalog
         run: |

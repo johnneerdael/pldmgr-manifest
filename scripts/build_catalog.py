@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a broader PLD MGR catalog from the personal manifest, Atlas and approved discoveries."""
+"""Build a broader PLD MGR catalog from the personal manifest, Atlas sources and approved discoveries."""
 
 import argparse
 from datetime import datetime
@@ -13,6 +13,7 @@ from urllib.error import URLError
 from urllib.parse import unquote, urlsplit
 from urllib.request import Request, urlopen
 
+from scripts import atlas_sources
 from scripts.update_manifest import GitHub, select_asset, select_release, valid_repository, validate_config
 
 
@@ -135,7 +136,53 @@ def release_entry(client, entry, *, release=None):
     return result
 
 
-def build_catalog(personal, atlas, brewology, approved, previous, client, atlas_url):
+def ensure_unique_filenames(payloads):
+    """Keep one install name per record; the first project in output order wins."""
+    seen = set()
+    for entry in payloads:
+        filename = entry.get("filename") or ""
+        if not filename:
+            continue
+        if filename.casefold() not in seen:
+            seen.add(filename.casefold())
+            continue
+        # The loser installs under its stable id, matching the Atlas convention.
+        _, dot, extension = filename.rpartition(".")
+        extension = f".{extension}" if dot else ""
+        base = f"{entry['id']}{extension}"
+        candidate = base
+        suffix = 2
+        while candidate.casefold() in seen:
+            candidate = f"{entry['id']}-{suffix}{extension}"
+            suffix += 1
+        entry["filename"] = candidate
+        seen.add(candidate.casefold())
+
+
+def catalog_metadata(feed, previous):
+    """Project → display fields, from the published feed and the last manifest.
+
+    Reusing the Atlas entry's name, description, category and id keeps a
+    source-resolved entry indistinguishable from the published one apart from a
+    fresher version, and preserves users' favourites across a refresh.
+    """
+    metadata = {}
+    for entry in [*feed, *previous.values()]:
+        key = atlas_sources.repo_key(entry.get("source"))
+        if not key:
+            continue
+        fields = {field: entry[field] for field in
+                  ("id", "name", "description", "category", "filename")
+                  if isinstance(entry.get(field), str) and entry[field]}
+        metadata.setdefault(key, {}).update(fields)
+        checksum = entry.get("checksum", "").casefold()
+        if checksum:
+            metadata.setdefault(checksum, {}).update(fields)
+    return metadata
+
+
+def build_catalog(personal, atlas, brewology, approved, previous, client, atlas_url,
+                  atlas_source_items=()):
     result = {"name": "PS5 Homebrew Catalog", "icons_url": "icons.json", "payloads": []}
     by_id = {}
     seen_assets = set()
@@ -147,11 +194,21 @@ def build_catalog(personal, atlas, brewology, approved, previous, client, atlas_
             return
         by_id[entry["id"]] = entry
         seen_assets.add(checksum)
+        # Both the release page and the pinned asset identify the project. The asset
+        # URL survives a repository rename, which the release page URL may not.
+        for url in (entry.get("source"), entry.get("url")):
+            key = project_key(url)
+            if key:
+                preferred_projects.add(key)
+
+    def is_preferred(entry):
+        return any(key in preferred_projects
+                   for url in (entry.get("source"), entry.get("url"))
+                   if (key := project_key(url)))
 
     for entry in personal["payloads"]:
         if entry["category"] != "System & Jailbreak":
             add(entry)
-            preferred_projects.add(project_key(entry["source"]))
     for entry in approved:
         key = ("github.com", entry["repository"].casefold())
         if key in preferred_projects or entry["id"] in by_id:
@@ -170,6 +227,14 @@ def build_catalog(personal, atlas, brewology, approved, previous, client, atlas_
         add(item)
         preferred_projects.add(key)
 
+    # Live Atlas sources beat the six-hour-old published feed: they are resolved from
+    # each repository's newest release on this run, with the Atlas curation applied.
+    for item in atlas_source_items:
+        if is_preferred(item) or not is_homebrew_tool(
+                item["name"], item["description"], item["category"]):
+            continue
+        add(item)
+
     atlas_items = [item for entry in atlas if (item := feed_entry(entry, atlas_url))]
     if not atlas_items:
         raise ValueError("Atlas contained no eligible ELF entries; leaving the previous catalog intact")
@@ -177,17 +242,67 @@ def build_catalog(personal, atlas, brewology, approved, previous, client, atlas_
                        if (item := feed_entry(entry, entry["catalog_source"]))]
     for item in sorted(brewology_items + atlas_items,
                        key=lambda entry: entry["last_update"], reverse=True):
-        project = project_key(item["source"])
-        if project not in preferred_projects:
+        if not is_preferred(item):
             add(item)
-            preferred_projects.add(project)
     result["payloads"] = sorted(by_id.values(), key=lambda entry: (entry["name"].casefold(), entry["id"]))
+    ensure_unique_filenames(result["payloads"])
     return result
+
+
+def atlas_sources_path(config, override=None):
+    """Where the Atlas ``sources/`` tree lives: CLI, then env, then config."""
+    setting = config.get("atlas_sources", {})
+    if isinstance(setting, str):
+        setting = {"path": setting}
+    return Path(override or os.getenv("ATLAS_SOURCES_PATH") or setting.get("path", ""))
+
+
+def atlas_sources_url(config):
+    """Provenance link stored on every entry resolved from the Atlas sources."""
+    setting = config.get("atlas_sources", {})
+    setting = {"path": setting} if isinstance(setting, str) else setting
+    repository = setting.get("repository")
+    if not valid_repository(repository):
+        return "https://github.com/lucaszhongsj/ps5-payloads-atlas/tree/main/sources"
+    ref = setting.get("ref") or "main"
+    return f"https://github.com/{repository}/tree/{ref}/sources"
+
+
+def load_atlas_entries(config, client, feed, previous, override=None, used_ids=()):
+    """Resolve the Atlas repository lists plus locally curated extra sources.
+
+    The Atlas checkout is optional: a run without it still resolves
+    ``extra_sources`` and publishes the personal, approved and feed entries. An
+    existing-but-broken tree raises, so a malformed source file fails the run
+    instead of silently shrinking the catalog.
+    """
+    extras = config.get("extra_sources") or []
+    if not isinstance(extras, list):
+        raise ValueError("catalog-sources.json: extra_sources must be a list")
+    slots = atlas_sources.extra_slots(extras)
+
+    root = atlas_sources_path(config, override)
+    if not root or str(root) in {"", "."} or not root.exists():
+        print(f"Warning: Atlas sources not found at {root or '(unset)'}; "
+              "using extra_sources and the published feed", file=sys.stderr)
+    else:
+        additional, corrections, mirrors = atlas_sources.load_layers(root)
+        for key, slot in atlas_sources.source_slots(
+                additional, corrections, mirrors, catalog_source=atlas_sources_url(config)
+        ).items():
+            slots.setdefault(key, slot)  # an explicit extra source wins
+    if not slots:
+        return []
+    return atlas_sources.build_entries(
+        slots, client, catalog_metadata(feed, previous), set(used_ids)
+    )
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=Path(".preview/payloads.json"))
+    parser.add_argument("--atlas-sources", type=Path,
+                        help="Path to a ps5-payloads-atlas sources/ checkout")
     args = parser.parse_args()
     personal = json.loads(Path("manifest.json").read_text(encoding="utf-8"))
     config = json.loads(Path("catalog-sources.json").read_text(encoding="utf-8"))
@@ -197,12 +312,22 @@ def main():
         previous = {e["id"]: e for e in json.loads(args.output.read_text(encoding="utf-8"))["payloads"]}
     brewology = Path("brewology-payloads.json")
     scraped = json.loads(brewology.read_text(encoding="utf-8"))["payloads"] if brewology.exists() else []
+    client = GitHub(os.getenv("GITHUB_TOKEN", ""))
+    feed = fetch_atlas(config["atlas"])
+    # Feed and previous ids are reused by the source entries on purpose; only ids
+    # already claimed by the personal and approved catalogs must not be taken.
+    used_ids = {entry["id"] for entry in personal["payloads"]}
+    used_ids.update(entry["id"] for entry in approved)
+    source_items = load_atlas_entries(
+        config, client, feed, previous, args.atlas_sources, used_ids
+    )
     catalog = build_catalog(
-        personal, fetch_atlas(config["atlas"]), scraped, approved, previous,
-        GitHub(os.getenv("GITHUB_TOKEN", "")), config["atlas"],
+        personal, feed, scraped, approved, previous, client, config["atlas"],
+        atlas_source_items=source_items,
     )
     write_json(args.output, catalog)
-    print(f"Wrote {len(catalog['payloads'])} entries to {args.output}")
+    print(f"Wrote {len(catalog['payloads'])} entries to {args.output} "
+          f"({len(source_items)} resolved from Atlas sources)")
 
 
 if __name__ == "__main__":

@@ -3,7 +3,7 @@
 [![Update payload manifest](https://github.com/johnneerdael/pldmgr-manifest/actions/workflows/update.yml/badge.svg)](https://github.com/johnneerdael/pldmgr-manifest/actions/workflows/update.yml)
 
 An ELF-only source for PS5 Payload Manager, refreshed by GitHub Actions
-every four hours. Verified downloads are mirrored in this repository's
+every two hours. Verified downloads are mirrored in this repository's
 [`payloads-mirror` release](https://github.com/johnneerdael/pldmgr-manifest/releases/tag/payloads-mirror).
 
 Add this source URL in Payload Manager:
@@ -35,10 +35,10 @@ sidecars are excluded. The catalog points to the RecompStore **installer** ELF.
 
 ## Automatic updates
 
-The [update workflow](.github/workflows/update.yml) runs at 00:17, 04:17,
-08:17, 12:17, 16:17 and 20:17 UTC. It also runs after updater/configuration
-changes on `main`. To refresh immediately, open **Actions → Update payload
-manifest → Run workflow**.
+The [update workflow](.github/workflows/update.yml) runs every two hours at
+:17 past the even hour (00:17, 02:17, 04:17, … UTC). It also runs after
+updater/configuration changes on `main`. To refresh immediately, open
+**Actions → Update payload manifest → Run workflow**.
 
 The workflow uses GitHub's built-in `GITHUB_TOKEN` with `contents: write`;
 no personal token or external scheduler is needed. It must remain on the
@@ -148,10 +148,28 @@ repositories are linked in every manifest entry.
 Use [`payloads.json`](payloads.json) as a second PLD MGR source for apps and
 utilities discovered across catalogs. The combined feed takes the personal
 manifest's app and tool entries first, then approved projects in
-[`catalog-sources.json`](catalog-sources.json), and then direct release assets
-from [Atlas](https://github.com/lucaszhongsj/ps5-payloads-atlas) and the
-Brewology cache. It uses project identity and SHA-256 to remove duplicate
-entries. The catalog rebuilds every four hours on `main`.
+[`catalog-sources.json`](catalog-sources.json), then repositories resolved
+directly from [Atlas](https://github.com/lucaszhongsj/ps5-payloads-atlas)
+sources, and finally the published Atlas feed and the Brewology cache. It uses
+project identity and SHA-256 to remove duplicate entries. The catalog rebuilds
+every two hours on `main`.
+
+The Atlas `sources/` tree (`manual/additional.json`, `manual/manual.toml` and
+`mirror/*.json`) is read from a sparse checkout of
+[`lucaszhongsj/ps5-payloads-atlas`](https://github.com/lucaszhongsj/ps5-payloads-atlas).
+Each listed repository is resolved against its newest published release on the
+same run, so a payload appears here without waiting for the Atlas six-hour
+rebuild. Atlas asset patterns, skips and prerelease opt-ins are honored, and a
+repository that cannot be resolved falls back to the published Atlas feed.
+Set `ATLAS_SOURCES_PATH` to use a different checkout locally; the default is
+`../ps5-payloads-atlas/sources`.
+
+Publishers that no upstream catalog lists can be added to `extra_sources` in
+[`catalog-sources.json`](catalog-sources.json). It currently covers the
+theghostonline.dev VR and streaming payloads (`Ghost VR`, `PS5VR`,
+`AstroBotVR2` and `Ghost Stream`). Forgejo/Gitea hosts are read through their
+public release API, and the checksum is copied from the publisher's attached
+`SHA256SUMS` file when the API exposes no digest.
 
 ```text
 https://raw.githubusercontent.com/johnneerdael/pldmgr-manifest/main/payloads.json
@@ -187,10 +205,11 @@ importer also supports `--output` for inspecting an index before syncing it.
 
 ### Community announcements
 
-The catalog workflow can search r/PS5_Jailbreak daily using OpenAI web
-search. Add the Actions secret `OPENAI_API_KEY` to enable it. The daily run
-at 01:13 UTC checks the previous completed UTC calendar day, with no
-overlap. Late-indexed announcements may be missed.
+The catalog workflow rebuilds every two hours, but its AI-powered search of
+r/PS5_Jailbreak runs only once a day. Add the Actions secret
+`OPENAI_API_KEY` to enable it. The daily run at 01:13 UTC checks the previous
+completed UTC calendar day, with no overlap. Late-indexed announcements may
+be missed.
 
 To try GPT-6.1 Terra with high reasoning, enable **Search the last 24 hours
 on r/PS5_Jailbreak** in **Build PS5 homebrew catalog**. This manual run

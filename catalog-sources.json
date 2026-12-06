@@ -1,5 +1,44 @@
 {
   "atlas": "https://lucaszhongsj.github.io/ps5-payloads-atlas/payloads.json",
+  "atlas_sources": {
+    "path": "../ps5-payloads-atlas/sources",
+    "repository": "lucaszhongsj/ps5-payloads-atlas",
+    "ref": "main"
+  },
+  "extra_sources": [
+    {
+      "url": "https://theghostonline.dev/theghostonline/Ghost-VR",
+      "id": "ghost-vr",
+      "name": "Ghost VR",
+      "asset_pattern": "^tgovr\\.elf$",
+      "description": "PS4 PS VR, PC VR, flat PC and Quest games on PS VR2, on a jailbroken PS5. One app with over 15,000 games, plus streaming to a Quest and from a PC.",
+      "category": "Utilities & Tools"
+    },
+    {
+      "url": "https://theghostonline.dev/theghostonline/PS5VR",
+      "id": "ps5vr",
+      "name": "PS5VR",
+      "asset_pattern": "^ps5vr-helper\\.elf$",
+      "description": "A VR video player for PlayStation VR2, running natively on a jailbroken PS5.",
+      "category": "Utilities & Tools"
+    },
+    {
+      "url": "https://theghostonline.dev/theghostonline/AstroBotVR2",
+      "id": "astrobot-vr2",
+      "name": "AstroBotVR2",
+      "asset_pattern": "^astrobotvr2\\.elf$",
+      "description": "Astro Bot Rescue Mission, the PS4 PS VR game, on PS VR2 on a jailbroken PS5.",
+      "category": "Utilities & Tools"
+    },
+    {
+      "url": "https://theghostonline.dev/theghostonline/Ghost-Stream",
+      "id": "ghost-stream",
+      "name": "Ghost Stream",
+      "asset_pattern": "^ps5stream-engine\\.elf$",
+      "description": "Stream your PS5 to a PC, a Mac or OBS, encoded on the console's own hardware.",
+      "category": "Networking & Servers"
+    }
+  ],
   "payloads": [
     {
       "id": "haul",
